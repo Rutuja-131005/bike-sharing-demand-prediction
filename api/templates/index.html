@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bike Sharing Demand Prediction</title>
+  <style>
+    :root {
+      --slate: #2C3C43;
+      --green: #2E946B;
+      --green-soft: #ECFDF5;
+      --blue: #2E83C3;
+      --mint: #42D0A2;
+      --bg: #F4F7F9;
+      --card: #FFFFFF;
+      --border: #DCE3EA;
+      --text: #1E293B;
+      --muted: #526273;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .topbar {
+      background: linear-gradient(120deg, var(--slate) 0%, #234952 60%, var(--green) 100%);
+      color: #FFFFFF;
+      padding: 24px 32px;
+      border-bottom: 4px solid var(--mint);
+    }
+    .topbar-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+    .topbar h1 {
+      margin: 0 0 6px;
+      font-size: 1.85rem;
+      letter-spacing: -0.01em;
+    }
+    .topbar p {
+      margin: 0;
+      color: #D8ECE6;
+      font-size: 0.96rem;
+    }
+    .container {
+      max-width: 1200px;
+      margin: 24px auto 40px;
+      padding: 0 20px;
+    }
+    .tabs {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--slate);
+      padding: 10px 18px;
+      border-radius: 8px;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 0.95rem;
+      transition: all 0.15s ease;
+    }
+    .tab-btn.active {
+      background: var(--green);
+      color: #FFFFFF;
+      border-color: var(--green);
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1.05fr 1.25fr;
+      gap: 22px;
+      align-items: start;
+    }
+    @media (max-width: 900px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px 22px;
+      box-shadow: 0 2px 8px rgba(44, 60, 67, 0.04);
+    }
+    .card h2 {
+      margin: 0 0 14px;
+      font-size: 1.15rem;
+      color: var(--slate);
+      border-bottom: 2px solid #EEF2F6;
+      padding-bottom: 8px;
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px 14px;
+    }
+    @media (max-width: 560px) {
+      .form-grid { grid-template-columns: 1fr; }
+    }
+    .field label {
+      display: block;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .field input, .field select {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid #CBD5E1;
+      border-radius: 7px;
+      font-size: 0.94rem;
+      font-family: inherit;
+      background: #FFFFFF;
+      color: var(--text);
+    }
+    .field input:focus, .field select:focus {
+      outline: 2px solid rgba(46, 148, 107, 0.25);
+      border-color: var(--green);
+    }
+    .btn-primary {
+      margin-top: 16px;
+      width: 100%;
+      padding: 11px 16px;
+      border: none;
+      border-radius: 8px;
+      background: var(--green);
+      color: #FFFFFF;
+      font-weight: 700;
+      font-size: 0.98rem;
+      cursor: pointer;
+    }
+    .btn-primary:hover { background: #267D5A; }
+    .btn-secondary {
+      padding: 9px 15px;
+      border: 1px solid var(--blue);
+      border-radius: 8px;
+      background: #FFFFFF;
+      color: var(--blue);
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+    .kpi {
+      background: #F8FAFC;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--green);
+      border-radius: 9px;
+      padding: 12px 14px;
+    }
+    .kpi.blue { border-left-color: var(--blue); }
+    .kpi-label { font-size: 0.82rem; color: var(--muted); font-weight: 700; }
+    .kpi-value { font-size: 1.55rem; font-weight: 700; color: var(--slate); margin-top: 2px; }
+    .advice-box {
+      background: var(--green-soft);
+      border: 1px solid #B7EBD4;
+      color: #164E38;
+      border-radius: 8px;
+      padding: 11px 14px;
+      font-size: 0.92rem;
+      margin-bottom: 18px;
+    }
+    .chart-wrap {
+      border: 1px solid #E5EBF1;
+      border-radius: 10px;
+      padding: 12px;
+      background: #FFFFFF;
+    }
+    .chart-title {
+      font-size: 0.94rem;
+      font-weight: 700;
+      color: var(--slate);
+      margin-bottom: 8px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+      margin-top: 10px;
+    }
+    th, td {
+      padding: 9px 11px;
+      border-bottom: 1px solid #E2E8F0;
+      text-align: left;
+    }
+    th {
+      background: var(--slate);
+      color: #FFFFFF;
+      font-weight: 700;
+    }
+    tr.best-row {
+      background: var(--green-soft);
+      font-weight: 700;
+      color: #14532D;
+    }
+    .img-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+      margin-top: 18px;
+    }
+    @media (max-width: 900px) {
+      .img-grid { grid-template-columns: 1fr; }
+    }
+    .img-box {
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+    }
+    .img-box img {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 6px;
+    }
+    .status-msg {
+      margin-top: 10px;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+    .error-msg {
+      color: #B91C1C;
+      background: #FEF2F2;
+      border: 1px solid #FECACA;
+      padding: 10px 12px;
+      border-radius: 8px;
+      margin-top: 10px;
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <h1>Bike Sharing Demand Prediction</h1>
+      <p>Hourly bike rental forecasting powered by HistGradientBoosting (R² = 0.9484 on Seoul Bike Sharing data)</p>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="live">Live Demand Forecast</button>
+      <button class="tab-btn" data-tab="batch">Batch CSV Prediction</button>
+      <button class="tab-btn" data-tab="insights">Model Performance & Insights</button>
+    </div>
+
+    <section id="tab-live" class="tab-panel active">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Weather & Schedule Inputs</h2>
+          <form id="predict-form">
+            <div class="form-grid">
+              <div class="field">
+                <label for="date">Date</label>
+                <input id="date" type="date" value="2018-06-15" required />
+              </div>
+              <div class="field">
+                <label for="hour">Hour of Day (0-23)</label>
+                <input id="hour" type="number" min="0" max="23" value="18" required />
+              </div>
+              <div class="field">
+                <label for="temp">Temperature (°C)</label>
+                <input id="temp" type="number" step="0.5" min="-30" max="45" value="24.0" required />
+              </div>
+              <div class="field">
+                <label for="humidity">Humidity (%)</label>
+                <input id="humidity" type="number" min="0" max="100" value="55" required />
+              </div>
+              <div class="field">
+                <label for="wind">Wind Speed (m/s)</label>
+                <input id="wind" type="number" step="0.1" min="0" max="20" value="2.0" required />
+              </div>
+              <div class="field">
+                <label for="visibility">Visibility (10m)</label>
+                <input id="visibility" type="number" step="50" min="0" max="2500" value="1800" required />
+              </div>
+              <div class="field">
+                <label for="dew">Dew Point (°C)</label>
+                <input id="dew" type="number" step="0.5" min="-35" max="35" value="14.0" required />
+              </div>
+              <div class="field">
+                <label for="solar">Solar Radiation (MJ/m²)</label>
+                <input id="solar" type="number" step="0.1" min="0" max="5" value="0.8" required />
+              </div>
+              <div class="field">
+                <label for="rainfall">Rainfall (mm)</label>
+                <input id="rainfall" type="number" step="0.5" min="0" max="100" value="0.0" required />
+              </div>
+              <div class="field">
+                <label for="snowfall">Snowfall (cm)</label>
+                <input id="snowfall" type="number" step="0.5" min="0" max="30" value="0.0" required />
+              </div>
+              <div class="field">
+                <label for="season">Season</label>
+                <select id="season">
+                  <option value="Spring">Spring</option>
+                  <option value="Summer" selected>Summer</option>
+                  <option value="Autumn">Autumn</option>
+                  <option value="Winter">Winter</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="holiday">Holiday</label>
+                <select id="holiday">
+                  <option value="No Holiday" selected>No Holiday</option>
+                  <option value="Holiday">Holiday</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="functioning">Functioning Day</label>
+                <select id="functioning">
+                  <option value="Yes" selected>Yes</option>
+                  <option value="No">No</option>
+                </select>
+              </div>
+            </div>
+            <button type="submit" class="btn-primary">Predict Hourly Demand</button>
+          </form>
+          <div id="live-error" class="error-msg" style="display:none;"></div>
+        </div>
+
+        <div class="card">
+          <h2>Forecast Output & 24-Hour Curve</h2>
+          <div class="kpi-row">
+            <div class="kpi">
+              <div class="kpi-label">Predicted Hourly Demand</div>
+              <div class="kpi-value" id="kpi-demand">--</div>
+            </div>
+            <div class="kpi blue">
+              <div class="kpi-label">Operational Tier</div>
+              <div class="kpi-value" id="kpi-tier">--</div>
+            </div>
+          </div>
+          <div class="advice-box" id="advice-text">Adjust parameters or click Predict Hourly Demand.</div>
+          <div class="chart-wrap">
+            <div class="chart-title">24-Hour Projected Rental Profile (Selected Weather)</div>
+            <svg id="hourly-svg" viewBox="0 0 640 260" style="width:100%; height:auto; display:block;"></svg>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-batch" class="tab-panel">
+      <div class="card">
+        <h2>Batch CSV Demand Prediction</h2>
+        <p style="color: var(--muted); margin-top: 0;">
+          Upload a CSV file containing the Seoul Bike Sharing input columns (<code>Date</code>, <code>Hour</code>, weather metrics, <code>Seasons</code>, <code>Holiday</code>, <code>Functioning Day</code>).
+        </p>
+        <div style="display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
+          <input id="csv-file" type="file" accept=".csv" />
+          <button id="run-batch-btn" class="btn-secondary" type="button">Run Batch Prediction</button>
+          <button id="download-batch-btn" class="btn-secondary" type="button" style="display:none;">Download Output CSV</button>
+        </div>
+        <div id="batch-status" class="status-msg"></div>
+        <div id="batch-error" class="error-msg" style="display:none;"></div>
+        <div id="batch-preview" style="overflow-x:auto; margin-top:14px;"></div>
+      </div>
+    </section>
+
+    <section id="tab-insights" class="tab-panel">
+      <div class="card">
+        <h2>Model Benchmark & Dataset Summary</h2>
+        <div id="metrics-summary-kpis" class="kpi-row" style="grid-template-columns: repeat(4, minmax(0, 1fr));"></div>
+        <div style="overflow-x:auto;">
+          <table id="benchmark-table">
+            <thead>
+              <tr>
+                <th>Model</th>
+                <th>R² Score</th>
+                <th>RMSE (Bikes/hr)</th>
+                <th>MAE (Bikes/hr)</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="img-grid">
+          <div class="img-box">
+            <img src="/assets/model_results.png" alt="Model Performance Comparison and Actual vs Predicted Plot" />
+          </div>
+          <div class="img-box">
+            <img src="/assets/eda_insights.png" alt="Hourly Demand by Season and Feature Importance Plot" />
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const tabBtns = document.querySelectorAll(".tab-btn");
+    tabBtns.forEach(btn => {
+      btn.addEventListener("click", () => {
+        tabBtns.forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
+      });
+    });
+
+    function drawHourlyChart(profile, selectedHour) {
+      const svg = document.getElementById("hourly-svg");
+      const W = 640, H = 260;
+      const padL = 52, padR = 18, padT = 18, padB = 34;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+      const maxVal = Math.max(100, ...profile.map(d => d.predicted)) * 1.12;
+
+      const xOf = h => padL + (h / 23) * plotW;
+      const yOf = v => padT + plotH - (v / maxVal) * plotH;
+
+      let html = "";
+      for (let i = 0; i <= 4; i++) {
+        const val = (maxVal / 4) * i;
+        const y = yOf(val);
+        html += `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="#E2E8F0" stroke-dasharray="4 4"/>`;
+        html += `<text x="${padL - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" font-size="11" fill="#64748B">${Math.round(val)}</text>`;
+      }
+      for (let h = 0; h <= 23; h += 3) {
+        const x = xOf(h);
+        html += `<text x="${x.toFixed(1)}" y="${H - 10}" text-anchor="middle" font-size="11" fill="#64748B">${h}:00</text>`;
+      }
+
+      const pts = profile.map(d => `${xOf(d.hour).toFixed(1)},${yOf(d.predicted).toFixed(1)}`).join(" ");
+      const areaPts = `${xOf(0).toFixed(1)},${yOf(0).toFixed(1)} ${pts} ${xOf(23).toFixed(1)},${yOf(0).toFixed(1)}`;
+      html += `<polygon points="${areaPts}" fill="rgba(46, 148, 107, 0.14)"/>`;
+      html += `<polyline points="${pts}" fill="none" stroke="#2E946B" stroke-width="2.6"/>`;
+
+      profile.forEach(d => {
+        const cx = xOf(d.hour).toFixed(1);
+        const cy = yOf(d.predicted).toFixed(1);
+        const isSel = d.hour === selectedHour;
+        if (isSel) {
+          html += `<circle cx="${cx}" cy="${cy}" r="6" fill="#2E83C3" stroke="#FFFFFF" stroke-width="2"/>`;
+          html += `<text x="${cx}" y="${Math.max(14, yOf(d.predicted) - 10).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="bold" fill="#2C3C43">${Math.round(d.predicted)}</text>`;
+        } else {
+          html += `<circle cx="${cx}" cy="${cy}" r="2.6" fill="#2E946B"/>`;
+        }
+      });
+
+      svg.innerHTML = html;
+    }
+
+    async function runLivePrediction() {
+      const errEl = document.getElementById("live-error");
+      errEl.style.display = "none";
+
+      const payload = {
+        "Date": document.getElementById("date").value,
+        "Hour": Number(document.getElementById("hour").value),
+        "Temperature(°C)": Number(document.getElementById("temp").value),
+        "Humidity(%)": Number(document.getElementById("humidity").value),
+        "Wind speed (m/s)": Number(document.getElementById("wind").value),
+        "Visibility (10m)": Number(document.getElementById("visibility").value),
+        "Dew point temperature(°C)": Number(document.getElementById("dew").value),
+        "Solar Radiation (MJ/m2)": Number(document.getElementById("solar").value),
+        "Rainfall(mm)": Number(document.getElementById("rainfall").value),
+        "Snowfall (cm)": Number(document.getElementById("snowfall").value),
+        "Seasons": document.getElementById("season").value,
+        "Holiday": document.getElementById("holiday").value,
+        "Functioning Day": document.getElementById("functioning").value
+      };
+
+      try {
+        const res = await fetch("/api/predict", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Prediction failed");
+
+        document.getElementById("kpi-demand").textContent = `${Math.round(data.prediction).toLocaleString()} bikes/hr`;
+        document.getElementById("kpi-tier").textContent = data.tier;
+        document.getElementById("advice-text").innerHTML = `<strong>Fleet Recommendation:</strong> ${data.advice}`;
+        drawHourlyChart(data.hourly_profile, payload.Hour);
+      } catch (err) {
+        errEl.textContent = err.message;
+        errEl.style.display = "block";
+      }
+    }
+
+    document.getElementById("predict-form").addEventListener("submit", e => {
+      e.preventDefault();
+      runLivePrediction();
+    });
+
+    let lastBatchCsv = "";
+    document.getElementById("run-batch-btn").addEventListener("click", async () => {
+      const fileInput = document.getElementById("csv-file");
+      const errEl = document.getElementById("batch-error");
+      const statusEl = document.getElementById("batch-status");
+      const previewEl = document.getElementById("batch-preview");
+      const dlBtn = document.getElementById("download-batch-btn");
+
+      errEl.style.display = "none";
+      previewEl.innerHTML = "";
+      dlBtn.style.display = "none";
+
+      if (!fileInput.files.length) {
+        errEl.textContent = "Please choose a CSV file first.";
+        errEl.style.display = "block";
+        return;
+      }
+
+      const formData = new FormData();
+      formData.append("file", fileInput.files[0]);
+      statusEl.textContent = "Running predictions...";
+
+      try {
+        const res = await fetch("/api/predict-batch", { method: "POST", body: formData });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Batch prediction failed");
+
+        statusEl.textContent = `Completed ${data.count.toLocaleString()} predictions (showing top 25 rows).`;
+        lastBatchCsv = data.csv_output;
+        dlBtn.style.display = "inline-block";
+
+        if (data.preview.length) {
+          const cols = Object.keys(data.preview[0]);
+          const thead = `<thead><tr>${cols.map(c => `<th>${c}</th>`).join("")}</tr></thead>`;
+          const tbody = `<tbody>${data.preview.map(r => `<tr>${cols.map(c => `<td>${r[c]}</td>`).join("")}</tr>`).join("")}</tbody>`;
+          previewEl.innerHTML = `<table>${thead}${tbody}</table>`;
+        }
+      } catch (err) {
+        statusEl.textContent = "";
+        errEl.textContent = err.message;
+        errEl.style.display = "block";
+      }
+    });
+
+    document.getElementById("download-batch-btn").addEventListener("click", () => {
+      const blob = new Blob([lastBatchCsv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "bike_demand_predictions.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    async function loadMetrics() {
+      try {
+        const res = await fetch("/api/metrics");
+        if (!res.ok) return;
+        const m = await res.json();
+        const best = m.models[0];
+        document.getElementById("metrics-summary-kpis").innerHTML = `
+          <div class="kpi"><div class="kpi-label">Best Model</div><div class="kpi-value" style="font-size:1.15rem">${m.best_model}</div></div>
+          <div class="kpi blue"><div class="kpi-label">Test R² Score</div><div class="kpi-value">${best.R2.toFixed(4)}</div></div>
+          <div class="kpi"><div class="kpi-label">Test RMSE</div><div class="kpi-value">${best.RMSE.toFixed(2)}</div></div>
+          <div class="kpi blue"><div class="kpi-label">Dataset Rows</div><div class="kpi-value">${m.dataset.rows.toLocaleString()}</div></div>
+        `;
+        const tbody = document.querySelector("#benchmark-table tbody");
+        tbody.innerHTML = m.models.map((row, idx) => `
+          <tr class="${idx === 0 ? "best-row" : ""}">
+            <td>${row.Model}</td>
+            <td>${row.R2.toFixed(4)}</td>
+            <td>${row.RMSE.toFixed(2)}</td>
+            <td>${row.MAE.toFixed(2)}</td>
+          </tr>
+        `).join("");
+      } catch (e) {}
+    }
+
+    runLivePrediction();
+    loadMetrics();
+  </script>
+</body>
+</html>

@@ -1,0 +1,82 @@
+{
+  "dataset": {
+    "rows": 8760,
+    "cols": 14,
+    "date_min": "2017-12-01",
+    "date_max": "2018-11-30",
+    "mean_demand": 704.6020547945205,
+    "median_demand": 504.5,
+    "max_demand": 3556,
+    "zero_nulls": true
+  },
+  "train_size": 7008,
+  "test_size": 1752,
+  "best_model": "HistGradientBoosting",
+  "model_path": "bike_demand_model.joblib",
+  "models": [
+    {
+      "Model": "HistGradientBoosting",
+      "R2": 0.9484,
+      "RMSE": 146.6,
+      "MAE": 81.23
+    },
+    {
+      "Model": "Extra Trees",
+      "R2": 0.9384,
+      "RMSE": 160.25,
+      "MAE": 86.58
+    },
+    {
+      "Model": "Random Forest",
+      "R2": 0.9278,
+      "RMSE": 173.41,
+      "MAE": 98.18
+    },
+    {
+      "Model": "Decision Tree",
+      "R2": 0.8525,
+      "RMSE": 247.87,
+      "MAE": 137.48
+    },
+    {
+      "Model": "Ridge Regression",
+      "R2": 0.5634,
+      "RMSE": 426.52,
+      "MAE": 309.46
+    }
+  ],
+  "top_features": [
+    {
+      "Feature": "Temperature(\u00b0C)",
+      "Importance": 0.545504359603385
+    },
+    {
+      "Feature": "Hour",
+      "Importance": 0.34392161449939646
+    },
+    {
+      "Feature": "Functioning Day",
+      "Importance": 0.1590982846608197
+    },
+    {
+      "Feature": "HourSin",
+      "Importance": 0.15009404398839524
+    },
+    {
+      "Feature": "DayOfWeek",
+      "Importance": 0.10346623623999995
+    },
+    {
+      "Feature": "Solar Radiation (MJ/m2)",
+      "Importance": 0.0988884183446209
+    },
+    {
+      "Feature": "Humidity(%)",
+      "Importance": 0.09556004492284656
+    },
+    {
+      "Feature": "Month",
+      "Importance": 0.055476274429574354
+    }
+  ]
+}
