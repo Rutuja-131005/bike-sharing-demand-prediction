@@ -5,23 +5,46 @@ from __future__ import annotations
 import csv
 import io
 import json
+import sys
 from functools import lru_cache
 from pathlib import Path
 
 from flask import Flask, jsonify, render_template, request, send_from_directory
 
-from api.light_predictor import (
-    LIGHT_MODEL_PATH,
-    classify_demand_level,
-    load_light_model,
-    predict_row_light,
-)
+_API_DIR = Path(__file__).resolve().parent
+_ROOT_DIR = _API_DIR.parent
+for _p in (str(_ROOT_DIR), str(_API_DIR)):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
+
+try:
+    from api.light_predictor import (
+        LIGHT_MODEL_PATH,
+        classify_demand_level,
+        load_light_model,
+        predict_row_light,
+    )
+except ImportError:
+    from light_predictor import (
+        LIGHT_MODEL_PATH,
+        classify_demand_level,
+        load_light_model,
+        predict_row_light,
+    )
 
 
-API_DIR = Path(__file__).resolve().parent
-ROOT_DIR = API_DIR.parent
+API_DIR = _API_DIR
+ROOT_DIR = _ROOT_DIR
+STATIC_ASSETS_DIR = API_DIR / "static"
 OUTPUT_DIR = ROOT_DIR / "outputs"
 ALLOWED_ASSETS = {"model_results.png", "eda_insights.png"}
+
+
+def resolve_asset_dir(filename: str) -> Path:
+    """Resolve metrics/chart file from api/static first (for Vercel), then outputs."""
+    if (STATIC_ASSETS_DIR / filename).exists():
+        return STATIC_ASSETS_DIR
+    return OUTPUT_DIR
 
 app = Flask(__name__, template_folder=str(API_DIR / "templates"))
 
@@ -50,7 +73,7 @@ def health():
 
 @app.get("/api/metrics")
 def metrics():
-    metrics_path = OUTPUT_DIR / "metrics_summary.json"
+    metrics_path = resolve_asset_dir("metrics_summary.json") / "metrics_summary.json"
     if not metrics_path.exists():
         return jsonify({"error": "metrics_summary.json not found"}), 404
     return jsonify(json.loads(metrics_path.read_text(encoding="utf-8")))
@@ -60,7 +83,7 @@ def metrics():
 def assets(filename: str):
     if filename not in ALLOWED_ASSETS:
         return jsonify({"error": "Asset not found"}), 404
-    return send_from_directory(str(OUTPUT_DIR), filename)
+    return send_from_directory(str(resolve_asset_dir(filename)), filename)
 
 
 @app.post("/api/predict")

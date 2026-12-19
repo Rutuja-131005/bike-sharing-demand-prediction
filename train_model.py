@@ -260,6 +260,12 @@ def main() -> None:
     (OUTPUT_DIR / "metrics_summary.json").write_text(
         json.dumps(summary_payload, indent=2), encoding="utf-8"
     )
+    static_dir = Path(__file__).parent / "api" / "static"
+    static_dir.mkdir(parents=True, exist_ok=True)
+    for asset_name in ("metrics_summary.json", "eda_insights.png", "model_results.png"):
+        src_asset = OUTPUT_DIR / asset_name
+        if src_asset.exists():
+            (static_dir / asset_name).write_bytes(src_asset.read_bytes())
     print(json.dumps(summary_payload, indent=2))
 
 

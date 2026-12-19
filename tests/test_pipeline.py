@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import io
 import subprocess
 import sys
 from pathlib import Path
@@ -10,7 +11,7 @@ import pandas as pd
 import pytest
 from streamlit.testing.v1 import AppTest
 
-from api.index import app as flask_app
+from api.index import app as flask_app, resolve_asset_dir
 from api.light_predictor import LIGHT_MODEL_PATH, load_light_model, predict_row_light
 from bike_predictor import (
     DEFAULT_MODEL_PATH,
@@ -161,11 +162,38 @@ def test_flask_web_app_endpoints() -> None:
 
     health_res = client.get("/api/health")
     assert health_res.status_code == 200
-    assert health_res.get_json()["status"] == "ok"
+    health_body = health_res.get_json()
+    assert health_body["status"] == "ok"
+    assert health_body["trees"] == 300
 
-    sample_row = make_sample_df().iloc[0].to_dict()
+    metrics_res = client.get("/api/metrics")
+    assert metrics_res.status_code == 200
+    assert metrics_res.get_json()["best_model"] == "HistGradientBoosting"
+
+    for asset_name in ("model_results.png", "eda_insights.png"):
+        assert resolve_asset_dir(asset_name).name == "static"
+        asset_res = client.get(f"/assets/{asset_name}")
+        assert asset_res.status_code == 200
+        assert asset_res.data.startswith(b"\x89PNG")
+
+    assert client.get("/assets/unknown.png").status_code == 404
+
+    sample_df = make_sample_df()
+    sample_row = sample_df.iloc[0].to_dict()
     pred_res = client.post("/api/predict", json=sample_row)
     assert pred_res.status_code == 200
     body = pred_res.get_json()
     assert body["prediction"] > 1000
     assert len(body["hourly_profile"]) == 24
+
+    csv_bytes = sample_df.to_csv(index=False).encode("utf-8")
+    batch_res = client.post(
+        "/api/predict-batch",
+        data={"file": (io.BytesIO(csv_bytes), "sample.csv")},
+        content_type="multipart/form-data",
+    )
+    assert batch_res.status_code == 200
+    batch_body = batch_res.get_json()
+    assert batch_body["count"] == 3
+    assert len(batch_body["preview"]) == 3
+    assert "Predicted Rented Bike Count" in batch_body["csv_output"]
